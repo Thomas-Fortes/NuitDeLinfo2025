@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import MainRoom from './components/MainRoom';
 import LinuxInstallGame from './components/LinuxInstallGame';
 import RepairPCGame from './components/RepairPCGame';
@@ -10,6 +10,7 @@ import InventoryPanel from './components/InventoryPanel';
 import MissionsPanel from './components/MissionsPanel';
 import HelpPanel from './components/HelpPanel';
 import VictoryScreen from './components/VictoryScreen';
+import { saveGame, loadGame, deleteSave } from './utils/storage';
 
 export interface PlayerResources {
   budget: number;
@@ -50,6 +51,25 @@ export default function App() {
     competenceLevel: 1,
   });
   const [completedMissions, setCompletedMissions] = useState<Set<MissionId>>(new Set());
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Charger la sauvegarde au démarrage
+  useEffect(() => {
+    const savedGame = loadGame();
+    if (savedGame) {
+      setResources(savedGame.resources);
+      setCompletedMissions(new Set(savedGame.completedMissions));
+      console.log('🎮 Partie précédente restaurée');
+    }
+    setIsLoaded(true);
+  }, []);
+
+  // Sauvegarder automatiquement à chaque changement d'état
+  useEffect(() => {
+    if (isLoaded) {
+      saveGame(resources, completedMissions);
+    }
+  }, [resources, completedMissions, isLoaded]);
 
   // Nombre total de missions
   const TOTAL_MISSIONS = 6;
@@ -81,6 +101,10 @@ export default function App() {
   };
 
   const restartGame = () => {
+    // Supprimer la sauvegarde
+    deleteSave();
+
+    // Réinitialiser l'état du jeu
     setResources({
       budget: 1000,
       durabilityPoints: 0,
@@ -90,6 +114,8 @@ export default function App() {
     });
     setCompletedMissions(new Set());
     setCurrentScreen('main');
+
+    console.log('🔄 Nouvelle partie démarrée');
   };
 
   const isMissionCompleted = (missionId: MissionId) => {
